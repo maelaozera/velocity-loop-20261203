@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velocity Loop — top-down circuit racer</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #14261a; height: 100%; overflow: hidden; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+  }
+  #wrap { position: relative; width: min(1280px, 100vw); aspect-ratio: 1280 / 480; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud {
+    position: absolute; top: 10px; display: flex; gap: 10px;
+    align-items: stretch; pointer-events: none; z-index: 3;
+  }
+  .hud-left { left: 12px; }
+  .hud-right { right: 12px; }
+  .pill {
+    background: rgba(10, 14, 10, 0.72); border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 8px; padding: 6px 12px; text-align: center; min-width: 86px;
+  }
+  .pill .label { font-size: 10px; letter-spacing: 0.14em; color: #bfe3c6; }
+  .pill .value { font-size: 20px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .pill .value.small { font-size: 15px; padding-top: 3px; }
+  #speed-pill { min-width: 150px; }
+  #hud-speed { font-size: 30px; }
+  #speed-bar-wrap { height: 5px; background: rgba(255, 255, 255, 0.2); border-radius: 3px; margin-top: 3px; overflow: hidden; }
+  #speed-bar { height: 100%; width: 0%; background: #ff7a1a; border-radius: 3px; }
+  #hud-msg {
+    position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%);
+    font-size: 54px; font-weight: 900; letter-spacing: 0.06em; z-index: 4;
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45); pointer-events: none; white-space: nowrap;
+  }
+  #hud-sub {
+    position: absolute; left: 50%; top: calc(38% + 44px); transform: translateX(-50%);
+    font-size: 16px; font-weight: 600; color: #e8ffe9; z-index: 4;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6); pointer-events: none; white-space: nowrap;
+  }
+  #hud-hint {
+    position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+    font-size: 12px; color: rgba(255, 255, 255, 0.85); z-index: 3;
+    background: rgba(10, 14, 10, 0.55); padding: 4px 10px; border-radius: 6px;
+    pointer-events: none; white-space: nowrap;
+  }
+  .overlay {
+    position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; text-align: center;
+    background: rgba(8, 18, 10, 0.62);
+  }
+  .overlay.hidden { display: none; }
+  .overlay h1 { font-size: 58px; font-weight: 900; letter-spacing: 0.08em; color: #ffd23e; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.4); }
+  .overlay h2 { font-size: 40px; font-weight: 900; letter-spacing: 0.05em; }
+  .overlay p { font-size: 16px; max-width: 640px; line-height: 1.5; color: #eafbec; }
+  .overlay .keys { font-size: 14px; color: #cfe8d2; }
+  .overlay .keys b { color: #fff; background: rgba(255, 255, 255, 0.14); border-radius: 4px; padding: 1px 7px; }
+  button {
+    pointer-events: auto; cursor: pointer; border: none; border-radius: 9px;
+    background: #ff7a1a; color: #fff; font-size: 18px; font-weight: 800;
+    padding: 12px 30px; letter-spacing: 0.04em; box-shadow: 0 4px 0 #b34d00;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b34d00; }
+  button.ghost { background: rgba(255, 255, 255, 0.16); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); font-size: 15px; padding: 9px 20px; }
+  .btn-row { display: flex; gap: 12px; }
+  #res-rows { width: 380px; }
+  .res-row {
+    display: flex; justify-content: space-between; font-size: 16px; font-weight: 600;
+    padding: 6px 14px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .res-row.me { background: rgba(255, 122, 26, 0.35); }
+  .res-stats { display: flex; gap: 26px; font-size: 15px; }
+  .res-stats b { font-size: 22px; display: block; font-variant-numeric: tabular-nums; }
+  #btn-mute { position: absolute; right: 12px; bottom: 8px; z-index: 6; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="480"></canvas>
+  <div class="hud hud-left">
+    <div class="pill"><div class="label">LAP</div><div class="value" id="hud-lap">LAP 1/3</div></div>
+    <div class="pill"><div class="label">POSITION</div><div class="value" id="hud-pos">4th / 4</div></div>
+  </div>
+  <div class="hud hud-right">
+    <div class="pill" id="speed-pill"><div class="label">SPEED km/h</div><div class="value" id="hud-speed">0</div><div id="speed-bar-wrap"><div id="speed-bar"></div></div></div>
+    <div class="pill"><div class="label">TIME</div><div class="value small" id="hud-time">0:00.00</div></div>
+    <div class="pill"><div class="label">BEST LAP</div><div class="value small" id="hud-best">--:--.--</div></div>
+  </div>
+  <div id="hud-msg"></div>
+  <div id="hud-sub"></div>
+  <div id="hud-hint" class="hidden">↑/W accelerate · ↓/S brake · ←/→ steer · Space boost · hold mouse to drive · P pause · R restart · M mute</div>
+
+  <div class="overlay" id="overlay-title">
+    <h1>VELOCITY LOOP</h1>
+    <p>A 5-lap sprint around the Loop Circuit. Start last, hunt down Nova, Fern and
+    Orbit, and take the chequered flag first. Stay on the asphalt — the grass is slow.</p>
+    <p class="keys"><b>↑ / W</b> accelerate &nbsp; <b>↓ / S</b> brake &nbsp; <b>← → / A D</b> steer &nbsp; <b>mouse</b> hold to drive &nbsp; <b>P</b> pause &nbsp; <b>R</b> restart</p>
+    <button id="btn-start">START RACE</button>
+  </div>
+
+  <div class="overlay hidden" id="overlay-results">
+    <h2 id="res-pos">1st — YOU WIN!</h2>
+    <div class="res-stats">
+      <div>Total time<b id="res-time">0:00.00</b></div>
+      <div>Best lap<b id="res-best">--:--.--</b></div>
+    </div>
+    <div id="res-rows"></div>
+    <div class="btn-row"><button id="btn-again">RACE AGAIN</button></div>
+  </div>
+
+  <div class="overlay hidden" id="overlay-pause">
+    <h2>PAUSED</h2>
+    <p>Take a breath. The Loop Circuit will wait.</p>
+    <div class="btn-row">
+      <button id="btn-resume">RESUME</button>
+      <button id="btn-restart" class="ghost">RESTART RACE</button>
+    </div>
+  </div>
+
+  <button id="btn-mute" class="ghost">♪ Sound</button>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
