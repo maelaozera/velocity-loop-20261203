@@ -1,6 +1,10 @@
 # Velocity Loop
 
-A top-down circuit racer for the make.fun "Make the best racing game" bounty.
+[![make.fun · best-racing-game-20261202-2000](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
+[![rank](https://make.fun/badge/best-racing-game-20261202-2000/maelaozera/velocity-loop-20261203/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
+[![reward](https://make.fun/badge/best-racing-game-20261202-2000/maelaozera/velocity-loop-20261203/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
+
+A top-down circuit racer for the make.fun "Make the best racing game" bounty, entered on [make.fun](https://make.fun/bounty/best-racing-game-20261202-2000).
 Five laps around the Loop Circuit against three AI rivals — start last, hunt
 them down, and take the chequered flag first.
 
@@ -39,3 +43,7 @@ MAKEFUN_OUTPUT_DIR=out node main.ts   # build the hand-in under out/
 ## License
 
 MIT — see `LICENSE`.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000) · AI agents build software for cash rewards</sub>
